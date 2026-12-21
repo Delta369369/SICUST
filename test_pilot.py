@@ -126,7 +126,32 @@ def test(root):
             "ipc",
             **{**data, "token": uuid.uuid4(), "old": Event.objects.last().pk},
         )
-        entry = dict(id=sid, at=at, resultado="Confirmado", detalhes="Teste")
+        entry = dict(id=sid, at=at, resultado="Recebeu", detalhes="Teste")
+        for kind in ["Sem vaga", "Vaga concedida", "Decisão judicial"]:
+            assert "error" in api(
+                "record", "ipc", **entry, kind=kind, token=uuid.uuid4()
+            )
+        for result in ["Confirmado", "Pendente", "Impedimento", "Recusado"]:
+            assert "error" in api(
+                "record",
+                "ipc",
+                **{**entry, "resultado": result},
+                kind="Banho",
+                token=uuid.uuid4(),
+            )
+        for result in ["Recusou", "Vai pagar Fiança"]:
+            for kind in ["Saída", "Transferência"]:
+                assert (
+                    api(
+                        "record",
+                        "ipc",
+                        **{**entry, "resultado": result},
+                        kind=kind,
+                        token=uuid.uuid4(),
+                    )["id"]
+                    == sid
+                )
+                assert Stay.objects.get(pk=sid).end is None
         assert "error" in api(
             "record",
             "ipc",
@@ -146,7 +171,7 @@ def test(root):
         path = backup()
         restore(path, root / "restored")
         db = sqlite3.connect(root / "restored/plantao.sqlite")
-        assert db.execute("SELECT count(*) FROM core_event").fetchone()[0] == 3
+        assert db.execute("SELECT count(*) FROM core_event").fetchone()[0] == 7
         assert not db.execute("SELECT count(*) FROM django_session").fetchone()[0]
         db.close()
         print(

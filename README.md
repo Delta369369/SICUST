@@ -5,15 +5,19 @@ Sistema Integrado de Controle de Custodiados · piloto local para uma delegacia.
 
 ## Primeiro acesso no Windows
 
-1. Instale Python 3.12 de 64 bits com o comando python disponível. Abra Iniciar.bat. A primeira instalação requer internet para as dependências. Nas próximas inicializações o ambiente local é reutilizado.
-2. No terminal informe a matrícula, o nome e uma senha pessoal de pelo menos 12 caracteres para o primeiro administrador. A senha não aparece enquanto é digitada. Não há credencial padrão.
+1. Extraia a pasta inteira. Com Python 3.12 de 64 bits instalado, abra **Iniciar.bat**. A distribuição com a pasta `pacotes` instala as dependências sem internet. O código baixado do GitHub requer internet na primeira instalação. Depois o ambiente local é reutilizado.
+2. Na primeira execução, informe no terminal seu e-mail ou matrícula, o nome e uma senha pessoal de pelo menos 12 caracteres para o primeiro administrador. A senha não aparece enquanto é digitada. Não há credencial padrão.
 3. Mantenha a janela aberta. O navegador abre em http://127.0.0.1:8443 somente no computador servidor. Encerre com Ctrl+C no terminal.
-4. Em Administração informe a unidade e o horário do PDF diário. Crie as contas individuais e entregue cada senha temporária em particular. No primeiro acesso o usuário deve trocá-la. Redefinição e suspensão invalidam as sessões anteriores. Bloquear encerra a sessão. Expiração por inatividade em aproximadamente 15 minutos.
+4. Em **Configurações**, informe a unidade e o horário do PDF diário. Para exibir também o município na segunda linha do cabeçalho, use o formato `Unidade | Município · MT`. Crie as contas individuais e entregue cada senha temporária em particular. No primeiro acesso o usuário deve trocá-la. Redefinição e suspensão invalidam as sessões anteriores. Bloquear encerra a sessão. Expiração por inatividade em aproximadamente 15 minutos.
 5. Todos os perfis operam os registros e os relatórios. Delegados e administradores podem retificar com justificativa e consultar as 300 operações mais recentes. O banco mantém as anteriores. Apenas administradores gerenciam contas, ajustes e backup manual.
 
 ## Teste de plantão
 
-Cadastre duas pessoas fictícias, mantenha o painel aberto e use outro navegador ou celular autorizado. Em Cartões, escolha Registrar, Almoço, fotografe um objeto e confirme. Verifique na primeira sessão o horário, a foto e a ficha correta. O painel consulta o servidor a cada 2,2 segundos quando visível. Reabra a ficha para atualizar um histórico já aberto. Repita com recusa, falta de conexão, correção, saída e busca nas custódias encerradas. Confira o PDF. O relógio usa a hora do servidor em Mato Grosso (UTC−4). Mantenha-o sincronizado.
+Mantenha o painel aberto e use outro navegador ou celular autorizado. Em **Visão geral**, use **Nova entrada** para cadastrar uma pessoa. No cartão, escolha **Refeição → Almoço**, fotografe um objeto, marque o resultado e confirme. Verifique na primeira sessão o horário, a foto e a ficha correta. O painel consulta o servidor a cada 2,2 segundos quando visível. Reabra a ficha para atualizar um histórico já aberto. Repita com recusa, falta de conexão, correção, saída e busca nas custódias encerradas. Confira o PDF. O relógio usa a hora do servidor em Mato Grosso (UTC−4). Mantenha-o sincronizado.
+
+- A legenda e os filtros mostram menos de 18 horas em verde, de 18 até 24 horas em laranja e mais de 24 horas em vermelho. **Com alertas** conta pessoas com ao menos uma pendência. A verificação de água é lembrada após duas horas. São referências operacionais do piloto.
+- Os 15 eventos têm os mesmos três resultados. Selecione **Recebeu**, **Recusou** ou **Vai pagar Fiança**. Para encerrar uma custódia, registre **Saída** ou **Transferência**, escolha **Recebeu**, informe o destino ou fundamento e confirme. A intenção de pagar fiança mantém a custódia ativa. Registros anteriores permanecem no histórico.
+- A foto opcional da entrada aparece no cartão. Fotos de atendimento aparecem na ficha e na galeria de custódias ativas. Para uma ficha encerrada, consulte **Histórico**. Use **Bloquear** ao deixar o computador.
 
 Os alertas são visuais e dependem do painel aberto. A virada do dia é usada como referência de pernoite. Confira também antes de dormir. O intervalo noturno é estimado pela última refeição confirmada. Uma fotografia não prova acesso contínuo à água nem cumprimento de todas as obrigações. A equipe deve conferir as condições, registrar providências e enviar documentos pelos canais oficiais.
 
@@ -38,3 +42,9 @@ A recuperação valida o arquivo e o SQLite e descarta sessões. Para inspeciona
 ## Verificação
 
 Execute python test_pilot.py com as dependências instaladas no Python 3.12 no Windows. O teste usa diretório temporário, banco descartável e HTTPS de loopback na porta 18967. A homologação deve incluir aparelhos reais, revisão independente de segurança, capacidade de disco, perda de rede, procedimentos de contingência e validação das regras e dos relatórios pela instituição.
+
+## Versão web do piloto
+
+As versões local e web compartilham interface e opções de eventos. As contas e os bancos são separados. A versão web usa o projeto Supabase configurado em `online/cloud.js`. É necessário um usuário autorizado por `sc_access`, acesso à tabela `sc_events` e armazenamento privado `sicust-fotos`. A versão web usa os recursos existentes do serviço e não cria contas automaticamente. Antes da homologação, confira também as políticas de acesso, validação dos novos resultados e encerramento de custódias no servidor.
+
+Para compilar, na pasta `online`, execute `npm ci` e `node build.mjs`. A saída estática vai para a pasta `web` ao lado da pasta do projeto. Não publique a pasta de código local, chaves, senhas, dados ou imagens pessoais. Para o teste automatizado, instale Playwright, Pillow e PyMuPDF no ambiente de testes, instale o Chromium do Playwright e execute `python smoke.py`. O teste simula o serviço remoto e usa dados descartáveis.

@@ -12,9 +12,11 @@ let sessionUser = null,
   delta = 0;
 const B = {
   user: "",
-  role: "Conta pessoal",
+  role: "Plantonista",
+  cloud: true,
+  api: cloudApi,
   kinds: KINDS_LIST,
-  results: ["Confirmado", "Recusado", "Pendente", "Impedimento"],
+  results: RESULT_LIST,
 };
 async function checked(query) {
   const { data, error } = await query;
@@ -40,6 +42,8 @@ async function authorize(email, password) {
     delta = Date.parse(status.now) - Date.now();
     sessionUser = data.user;
     B.user = sessionUser.email;
+    B.display = String(sessionUser.user_metadata?.full_name || B.user);
+    B.unit = String(status.unit || "Central de Flagrantes | Mato Grosso");
   } catch (e) {
     await db.auth.signOut({ scope: "local" });
     throw e;
@@ -88,16 +92,18 @@ async function fetchRows(force = false) {
       });
     const s = map.get(row.stay);
     if (!s) continue;
-    if (["Saída", "Transferência"].includes(row.kind)) s.end = row.at;
-    const result = B.results.includes(p.resultado) ? p.resultado : "Confirmado";
+    const result =
+      p.resultado || (row.kind === "Entrada" ? "Recebeu" : "Sem resultado");
+    if (
+      ["Saída", "Transferência"].includes(row.kind) &&
+      ["Recebeu", "Confirmado"].includes(result)
+    )
+      s.end = row.at;
     s.events.push({
       id: row.id,
       at: row.at,
       created: row.created,
-      kind:
-        row.kind === "Entrada" || B.kinds.includes(row.kind)
-          ? row.kind
-          : "Evento",
+      kind: row.kind,
       by: row.actor === sessionUser.id ? B.user : row.actor,
       photo: row.photo,
       result,
@@ -126,21 +132,57 @@ async function jpeg(file) {
 async function saveEvent(d) {
   const { kind, at, id, token, foto, old, ...payload } = d;
   if (old) throw Error("Correção indisponível.");
-  if (kind === "Entrada" && !payload.nome.trim())
-    throw Error("Informe o nome.");
-  if (B.kinds.slice(-2).includes(kind) && payload.resultado !== "Confirmado")
-    throw Error("Confirme a saída antes de encerrar.");
   if (
-    ((B.kinds.slice(0, 3).includes(kind) && !foto?.size) ||
-      (payload.resultado && payload.resultado !== "Confirmado")) &&
-    !payload.detalhes.trim()
+    kind === "Entrada" &&
+    ["nome", "cela", "procedimento"].some(
+      (k) => !payload[k]?.trim() || payload[k].trim().length > 100,
+    )
   )
-    throw Error("Informe o motivo ou anexe a foto.");
-  const row = { kind, stay: Number(id), at: at + ":00-04:00", token, payload };
+    throw Error("Confira nome, cela e procedimento (até 100 caracteres).");
+  if (
+    kind !== "Entrada" &&
+    (!B.kinds.includes(kind) || !B.results.includes(payload.resultado))
+  )
+    throw Error("Confira o evento e o resultado.");
+  if (kind === "Água potável" && !payload.quantidade?.trim())
+    throw Error("Informe a quantidade ou verificação.");
+  const when = Date.parse(at + ":00-04:00");
+  if (
+    !Number.isFinite(when) ||
+    when > Date.now() + delta ||
+    when < Date.UTC(2000, 0, 1)
+  )
+    throw Error("Confira a data e hora do evento (MT).");
   const existing = async () =>
     (await checked(db.from("sc_events").select("stay").eq("token", token)))[0];
   const prior = await existing();
   if (prior) return { id: prior.stay };
+  const stay = items.find((s) => s.id === Number(id));
+  if (
+    kind !== "Entrada" &&
+    (!stay || stay.end || when < Date.parse(stay.start))
+  )
+    throw Error("Confira a custódia e o horário da entrada.");
+  if (
+    B.kinds.slice(-2).includes(kind) &&
+    payload.resultado === "Recebeu" &&
+    stay.events.some((e) => Date.parse(e.at) > when)
+  )
+    throw Error("Há evento posterior à saída.");
+  if (
+    ((B.kinds.slice(0, 3).includes(kind) && !foto?.size) ||
+      (payload.resultado && payload.resultado !== "Recebeu") ||
+      [
+        "Transferência",
+        "Saída",
+        "Intercorrência",
+        "Relatório",
+        "Solicitação SEJUS",
+      ].includes(kind)) &&
+    !payload.detalhes.trim()
+  )
+    throw Error("Informe detalhes, protocolo ou motivo da ausência de foto.");
+  const row = { kind, stay: Number(id), at: at + ":00-04:00", token, payload };
   if (foto?.size) {
     const blob = await jpeg(foto);
     row.photo = sessionUser.id + "/" + token + ".jpg";
@@ -169,11 +211,11 @@ async function saveEvent(d) {
   revision = -1;
   return { id: e.stay };
 }
-async function api(op, form = {}) {
+async function cloudApi(op, form = {}) {
   const d = form instanceof FormData ? Object.fromEntries(form) : form;
   if (op === "login") {
     await authorize(d.user, d.password);
-    startSession();
+
     return {};
   }
   if (op === "logout") {
@@ -199,7 +241,7 @@ async function api(op, form = {}) {
     return {
       now: new Date(Date.now() + delta).toISOString(),
       rows: items.filter((s) => !s.end),
-      unit: "Controle pessoal",
+      unit: B.unit,
       health: "",
     };
   }

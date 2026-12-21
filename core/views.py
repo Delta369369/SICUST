@@ -33,24 +33,20 @@ ROLES = ["Policial", "Delegado", "Administrador"]
 KINDS = MEALS + [
     "Água potável",
     "Kit de higiene",
-    "Colchão, lençol e cobertor",
+    "Colchão",
     "Banho",
     "Higienização da cela",
     "Atendimento médico",
     "Audiência de custódia",
-    "Decisão judicial",
     "Solicitação SEJUS",
-    "Sem vaga",
-    "Vaga concedida",
-    "Comunicação preventiva",
-    "Comunicação após 24h",
-    "Comunicação à Corregedoria e GMF",
     "Intercorrência",
-    "Relatório encaminhado",
+    "Relatório",
     "Transferência",
     "Saída",
 ]
-RESULTS = ["Confirmado", "Recusado", "Pendente", "Impedimento"]
+RESULTS = ["Recebeu", "Recusou", "Vai pagar Fiança"]
+CLOSING = {"Transferência", "Saída"}
+LOGIN_PATTERN = r"[A-Za-z0-9.-]{2,32}|[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 
 
 def check(condition, msg="Operação não autorizada."):
@@ -115,7 +111,7 @@ def record(r):
             if not img:
                 img = old.image
         if kind == "Entrada":
-            p["resultado"] = "Confirmado"
+            p["resultado"] = "Recebeu"
             info = {
                 k: d[k].strip()
                 for k in ["nome", "cela", "procedimento", "sexo", "regime"]
@@ -136,7 +132,7 @@ def record(r):
             else:
                 stay = Stay.objects.create(info=pack(info), start=at)
         else:
-            check(kind in KINDS and p["resultado"] in RESULTS)
+            check((kind in KINDS or old is not None) and p["resultado"] in RESULTS)
             if kind == "Água potável":
                 check(
                     p["quantidade"],
@@ -145,9 +141,20 @@ def record(r):
             stay = Stay.objects.get(pk=int(d["id"]))
             check(not stay.end or old, "Custódia já encerrada.")
             check(at >= stay.start, "Evento anterior à entrada.")
-            if kind in KINDS[-2:]:
+            # Only a completed handoff ends custody. Refusals and bail intentions are events.
+            completed = p["resultado"] == "Recebeu"
+            if kind in CLOSING and old:
+                was_closed = unpack(old.payload)["resultado"] in (
+                    "Confirmado",
+                    "Recebeu",
+                )
                 check(
-                    p["resultado"] == "Confirmado" and p["detalhes"],
+                    was_closed == completed,
+                    "Não altere o encerramento por retificação.",
+                )
+            if kind in CLOSING and completed:
+                check(
+                    p["detalhes"],
                     "Indique destino ou fundamento da saída e confirme.",
                 )
                 check(
@@ -161,9 +168,9 @@ def record(r):
             else:
                 check(not stay.end or at <= stay.end, "Evento posterior à saída.")
             if (
-                p["resultado"] != "Confirmado"
+                not completed
                 or (kind in MEALS and not img)
-                or kind in KINDS[9:]
+                or kind in {"Solicitação SEJUS", "Intercorrência", "Relatório"}
             ):
                 check(p["detalhes"], "Informe detalhes, protocolo ou justificativa.")
         e = Event.objects.create(
@@ -363,7 +370,8 @@ def dispatch(r):
     with transaction.atomic():
         if op == "create":
             check(
-                re.fullmatch("[A-Za-z0-9.-]{2,32}", d["user"])
+                re.fullmatch(LOGIN_PATTERN, d["user"])
+                and len(d["user"]) <= 150
                 and d["role"] in ROLES
                 and 0 < len(d["name"].strip()) <= 80,
                 "Confira nome, matrícula e perfil.",
@@ -408,9 +416,11 @@ def api(r):
     except (ValueError, KeyError, models.ObjectDoesNotExist) as e:
         return JsonResponse(
             {
-                "error": str(e)
-                if isinstance(e, ValueError) and not str(e).isascii()
-                else "Confira os dados e tente novamente."
+                "error": (
+                    str(e)
+                    if isinstance(e, ValueError) and not str(e).isascii()
+                    else "Confira os dados e tente novamente."
+                )
             }
         )
 
@@ -436,19 +446,30 @@ def home(r):
     )
     res = HttpResponse(html)
     res["Content-Security-Policy"] = (
-        f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        f"default-src 'none'; font-src 'self'; script-src 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     )
     res["Permissions-Policy"] = "microphone=(), geolocation=()"
     return res
 
 
+@never_cache
 def asset(r):
     return HttpResponse(
         (settings.BASE / "ui.js").read_bytes(), content_type="text/javascript"
     )
 
 
+def static_file(r, name, mime):
+    return HttpResponse(
+        (settings.BASE / "assets" / name).read_bytes(), content_type=mime
+    )
+
+
 urlpatterns = [
+    path("assets/painel.css", static_file, {"name": "painel.css", "mime": "text/css"}),
+    path(
+        "assets/inter.woff2", static_file, {"name": "inter.woff2", "mime": "font/woff2"}
+    ),
     path("", home),
     path("api", api),
     path("ui.js", asset),

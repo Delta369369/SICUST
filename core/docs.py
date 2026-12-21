@@ -93,7 +93,7 @@ def report(start, end, mode="Diário", sid=None):
                 + [
                     "Água potável",
                     "Kit de higiene",
-                    "Colchão, lençol e cobertor",
+                    "Colchão",
                     "Higienização da cela",
                     "Solicitação SEJUS",
                 ]
@@ -101,9 +101,16 @@ def report(start, end, mode="Diário", sid=None):
             unresolved = []
             for ev in rows.defer("image").iterator():
                 status = unpack(ev.payload)["resultado"]
-                if status == "Confirmado" and ev.kind in counts:
-                    counts[ev.kind] += 1
-                if status in ["Pendente", "Impedimento", "Recusado"]:
+                kind = "Colchão" if ev.kind == "Colchão, lençol e cobertor" else ev.kind
+                if status in ("Recebeu", "Confirmado") and kind in counts:
+                    counts[kind] += 1
+                if status in [
+                    "Pendente",
+                    "Impedimento",
+                    "Recusado",
+                    "Recusou",
+                    "Vai pagar Fiança",
+                ]:
                     unresolved.append(f"{ev.kind} ({status})")
             line(
                 "Confirmações no período: "

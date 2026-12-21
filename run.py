@@ -11,6 +11,7 @@ from django.core.cache import cache
 from django.db import close_old_connections
 from core.models import User, Profile, Unit, settings
 from core.docs import daily
+from core.views import LOGIN_PATTERN
 from cheroot.wsgi import Server
 from cheroot.ssl.builtin import BuiltinSSLAdapter
 
@@ -39,11 +40,15 @@ def setup():
     if not User.objects.exists():
         print("Primeiro acesso • Cadastre o administrador local")
         while True:
-            user = input("Matrícula: ").strip()
+            user = input("E-mail ou matrícula: ").strip()
             name = input("Nome funcional: ").strip()
-            if re.fullmatch("[A-Za-z0-9.-]{2,32}", user) and 0 < len(name) <= 80:
+            if (
+                len(user) <= 150
+                and re.fullmatch(LOGIN_PATTERN, user)
+                and 0 < len(name) <= 80
+            ):
                 break
-            print("Confira matrícula e nome.")
+            print("Confira o e-mail ou matrícula e o nome.")
         u = User(username=user, first_name=name)
         while True:
             pwd = getpass.getpass("Senha pessoal (mínimo 12 caracteres): ")
