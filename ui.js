@@ -228,7 +228,7 @@ const closeMenu = () => {
 function access() {
   app.innerHTML = `<main class="login">
     <div class="intro">${brand}<h1>Sistema Integrado de<br>Controle de Custodiados</h1>
-      <div class="tagline">${icon("Landmark")} Polícia Judiciária Civil · MT</div>
+      
     </div>
     <section class="auth">
       <div class="kicker">${icon("LockKeyhole")} Acesso restrito</div>
@@ -260,7 +260,7 @@ function access() {
               "Acessar o plantão " + icon("ArrowRight"),
             )
       }
-      <footer>Ambiente piloto · Use apenas dados fictícios</footer>
+      
     </section></main>`;
   app.querySelector("input")?.focus();
 }
