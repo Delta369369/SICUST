@@ -767,19 +767,189 @@ dialog {
     0 0 0.48rem color-mix(in srgb, var(--tone) 53%, transparent)
   );
 }
+
+.overview {
+  margin-top: 1.18rem;
+  max-height: min(28rem, 48vh);
+  overflow: auto;
+  background: #fff;
+  border-radius: 0.85rem;
+  box-shadow: 0 4px 16px #0004;
+  color: #102330;
+  color-scheme: light;
+}
+.overview table {
+  width: 100%;
+  text-align: left;
+  border-spacing: 0;
+  font-size: 1.1rem;
+  line-height: 1.27;
+  font-variant-numeric: tabular-nums;
+}
+.overview :is(th, td) {
+  padding: 0.76rem 1.4rem;
+  border-bottom: 1px solid #e0e6e9;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.overview thead th {
+  position: sticky;
+  top: 0;
+  background: #f6f8fa;
+  font-weight: 700;
+  border-color: #c6d2da;
+  z-index: 1;
+}
+.overview tbody th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 31%;
+  text-transform: uppercase;
+  font-weight: 660;
+}
+.overview tbody tr:last-child > * {
+  border-bottom: none;
+}
+.overview tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+.overview small {
+  margin-left: 0.5rem;
+  color: #4c6271;
+  font-size: 0.82em;
+}
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 610;
+}
+.indicator::before {
+  content: "";
+  display: block;
+  width: 0.88rem;
+  height: 0.88rem;
+  border-radius: 50%;
+  background:
+    linear-gradient(145deg, #ffffff50, transparent 56%), var(--signal);
+  box-shadow: inset 0 -1px 2px #0002;
+}
+.regular {
+  --signal: #21b778;
+}
+.attention {
+  --signal: #f2bb16;
+}
+.urgent {
+  --signal: #f47925;
+}
+.over {
+  --signal: #e33956;
+}
+@media (max-width: 950px) {
+  .overview :is(th, td) {
+    padding: 0.75rem 0.78rem;
+  }
+  .overview table {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 720px) {
+  .overview {
+    max-height: min(44vh, 26rem);
+  }
+  .overview table,
+  .overview tbody {
+    display: block;
+  }
+  .overview thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .overview tbody tr {
+    display: grid;
+    grid-template-columns: 0.95fr 1fr 1.2fr;
+    gap: 0.44rem;
+    padding: 0.85rem;
+    border-bottom: 1px solid #cbd5db;
+    align-items: start;
+  }
+  .overview tbody th {
+    grid-column: 1/3;
+    grid-row: 1;
+    width: auto;
+    font-size: 1.03rem;
+  }
+  .overview tbody td:last-child {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+    font-size: 0.92rem;
+  }
+  .indicator {
+    gap: 0.37rem;
+  }
+  .overview :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .overview td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.79rem;
+    color: #4b6272;
+    line-height: 1.65;
+  }
+  .overview small {
+    margin-left: 0.28rem;
+  }
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.68rem 1rem;
+  gap: 1.08rem;
 }
 .card {
   position: relative;
   padding: 0.84rem 1rem 0.68rem;
-  color: white;
+  background: #f5f2ec;
+  background: color-mix(in srgb, #f5f2ec 84%, var(--tint));
+  border: 1px solid #fffd;
+  color: #112534;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   box-shadow: 0 2px 12px #0006;
 }
+.card.good {
+  --tone: #087343;
+}
+.card.warn {
+  --tone: #a04405;
+}
+.card.bad {
+  --tone: #b51b37;
+}
+.card .quick button {
+  color: #f4ffff;
+  background: #102837;
+  border-color: #26475b;
+  box-shadow: 0 1px 3px #00172824;
+}
+.card .quick button .ico {
+  color: var(--a);
+}
+.card .quick button:hover {
+  background: #174c60;
+}
+.card .quick button:focus-visible {
+  outline-color: #08627b;
+}
 .identity {
+  flex: 1;
   display: grid;
   grid-template-columns: 7.72rem minmax(0, 1fr) 38%;
   gap: 1.05rem;
@@ -795,8 +965,8 @@ dialog {
   height: 7.95rem;
   overflow: hidden;
   border-radius: 0.76rem;
-  box-shadow: 0 0 0.75rem color-mix(in srgb, var(--tone) 52%, transparent);
-  background: linear-gradient(145deg, #132839, #061322);
+  box-shadow: 0 2px 6px #0002;
+  background: #ffffff91;
 }
 .portrait svg {
   width: 54%;
@@ -829,14 +999,15 @@ dialog {
   border-radius: 0.42rem;
   display: inline-block;
   font-weight: 570;
-  background: #162836;
-  color: #e0f6ff;
+  background: #fff9;
+  color: #193445;
+  border: 1px solid #334b5a28;
   padding: 0.34rem 0.62rem;
 }
 .timer {
   font-size: 1.18rem;
   padding-left: 1.14rem;
-  border-left: 1px solid #4f616e;
+  border-left: 1px solid #29425542;
   letter-spacing: -0.025em;
   font-weight: 590;
 }
@@ -861,12 +1032,12 @@ progress {
   width: 100%;
   height: 0.72rem;
   border-radius: 1rem;
-  background: #38424c;
+  background: #0c233625;
   overflow: hidden;
   margin: 0 0 0.4rem;
 }
 progress::-webkit-progress-bar {
-  background: #38424c;
+  background: #0c233625;
 }
 progress::-webkit-progress-value {
   background: var(--tone);
@@ -881,7 +1052,7 @@ progress::-moz-progress-bar {
   grid-template-columns: 1fr 1fr;
   margin: 0.46rem 0;
   padding: 0.45rem 0 0.06rem;
-  border-top: 1px solid #465767;
+  border-top: 1px solid #29425542;
   font-size: 1.14rem;
   line-height: 1.12;
   font-weight: 530;
@@ -894,7 +1065,7 @@ progress::-moz-progress-bar {
   gap: 1.1rem;
 }
 .services > div + div {
-  border-left: 1px solid #526575;
+  border-left: 1px solid #29425542;
 }
 .services svg {
   width: 2rem;
@@ -902,7 +1073,7 @@ progress::-moz-progress-bar {
   stroke-width: 1.7;
 }
 .services > div + div svg {
-  color: var(--a);
+  color: #006887;
 }
 .services strong {
   display: block;

@@ -314,6 +314,10 @@ function shell() {
  <div class="headline"><h1 id="title">Painel do plantão</h1>
  ${action("Camera", "Registrar evento", "pick", "outline")}${action("Plus", "Nova entrada", "entry", "go")}</div>
  <div id="stats"></div>
+ <div class="overview" hidden>
+ <table aria-label="Resumo de todas as custódias ativas">
+ <thead><tr><th scope="col">Custodiado</th><th scope="col">Entrada</th><th scope="col">Permanência</th><th scope="col">Última refeição</th><th scope="col">Situação</th></tr></thead>
+ <tbody></tbody></table></div>
  <div class="bar" id="search">
  <h2 id="subtitle">Custódias ativas</h2><label class="find">${icon("Search")}<input name="q" autocomplete="off" type="search" placeholder="Buscar nome ou cela" aria-label="Buscar nome, procedimento ou cela"></label>
  <label class="filter">${icon("ListFilter")}<span>Filtros</span>
@@ -445,13 +449,13 @@ function updateClock() {
   const [d, t] = date(now()).split(" ");
   stamp.innerHTML = icon("Calendar") + d + icon("Clock") + t;
 }
-function hm(time, round = Math.floor) {
+function hm(time, round = Math.floor, compact = false) {
   const minutes = Math.max(0, round(time / 60000));
   return (
     String(Math.floor(minutes / 60)).padStart(2, "0") +
-    "h " +
+    (compact ? "h" : "h ") +
     String(minutes % 60).padStart(2, "0") +
-    "min"
+    (compact ? "" : "min")
   );
 }
 function metric(n, label, ico, tone, cmd) {
@@ -460,6 +464,41 @@ function metric(n, label, ico, tone, cmd) {
     cmd,
     "metric " + tone,
   );
+}
+function summaryRow(s) {
+  const [state, label, span] =
+    s.color === "bad"
+      ? ["over", "Excedido", "Acima de 24h"]
+      : s.h >= 22
+        ? ["urgent", "Urgente", "De 22h a 24h"]
+        : s.color === "warn"
+          ? ["attention", "Atenção", "De 18h a menos de 22h"]
+          : ["regular", "Regular", "Menos de 18h"];
+  const time = (at) => {
+    if (!at) return '<span aria-label="Sem registro">—</span>';
+    const otherDay = day(at) !== day(now());
+    return `<time title="${date(at)}">${clock(at).replace(":", "h")}${otherDay ? `<small>${date(at).slice(0, 5)}</small>` : ""}</time>`;
+  };
+  return `<tr>
+    <th scope="row">${esc(s.nome)}</th>
+    <td data-label="Entrada">${time(s.start)}</td>
+    <td data-label="Permanência">${hm(s.h * hour, Math.floor, true)}</td>
+    <td data-label="Última refeição">${time(s.meal?.at)}</td>
+    <td><span class="indicator ${state}" title="${span}">${label}</span></td>
+  </tr>`;
+}
+// Keep each card's tint when other stays end or a filter changes.
+const papers = new Map();
+function syncPapers(rows) {
+  const active = new Set(rows.map((s) => s.id));
+  for (const id of papers.keys()) if (!active.has(id)) papers.delete(id);
+  const used = new Set(papers.values());
+  let next = 0;
+  for (const s of rows) {
+    if (papers.has(s.id)) continue;
+    while (used.has(next)) next++;
+    papers.set(s.id, next++);
+  }
 }
 function card(s) {
   const elapsed = s.h * hour,
@@ -471,7 +510,12 @@ function card(s) {
       ? `<strong title="${date(e.at)}">${clock(e.at)}</strong>`
       : "<strong>—</strong>";
   const name = esc(s.nome);
-  return `<article class="card ${s.color}">
+  const paper = papers.get(s.id);
+  const tint =
+    paper === 0
+      ? "#f5f2ec"
+      : `hsl(${(160 + (paper - 1) * 137.508) % 360} 48% 53%)`;
+  return `<article class="card ${s.color}" style="--tint:${tint}">
  <div class="identity">
  <div class="portrait">${icon("UserRound")}${s.portrait ? `<img hidden data-image="${s.portrait.id}" alt="Identificação de ${name}">` : ""}</div>
  <div class="bio"><h3 title="${name}">${name}</h3><p>Cela ${esc(s.cela)}</p><span class="stage">${s.stage}</span></div>
@@ -504,6 +548,7 @@ function draw() {
   renderedMinute = Math.floor(now() / 60000);
   updateClock();
   const all = S.rows.map(assess).sort((a, b) => b.h - a.h);
+  syncPapers(all);
   const active = new Set(all.map((s) => s.portrait?.id));
   for (const [id, url] of portraits)
     if (!active.has(id)) {
@@ -529,6 +574,13 @@ function draw() {
       "bad",
       "scope:bad",
     );
+  const overviewBox = $(".overview");
+  overviewBox.hidden = view !== 0 || !all.length;
+  if (!overviewBox.hidden) {
+    const scroll = overviewBox.scrollTop;
+    overviewBox.querySelector("tbody").innerHTML = all.map(summaryRow).join("");
+    overviewBox.scrollTop = scroll;
+  }
   if (!overview(view)) return;
   const list = all.filter(
     (s) =>
@@ -626,6 +678,7 @@ async function tab(i) {
   $("#search").hidden = !overview(i);
   $("#stats").hidden = i !== 0;
   $(".scale").hidden = i !== 0;
+  $(".overview").hidden = true;
   $("#title").textContent = pageTitle(i);
   $("#subtitle").textContent =
     i === 11
@@ -858,12 +911,7 @@ function editor(id, kind, old) {
         ["Não informado", "Masculino", "Feminino", "Outro"],
         info.sexo,
       ) +
-      select(
-        "Situação",
-        "regime",
-        ["Provisório", "Condenado", "A confirmar"],
-        info.regime,
-      );
+      select("Situação", "regime", B.regimes, info.regime);
   else {
     fields +=
       "<p>" + esc(s.nome) + " · Cela " + esc(s.cela) + "</p>" + fileField;
@@ -884,7 +932,7 @@ function editor(id, kind, old) {
   }
   fields +=
     field(
-      "Data e hora do fato · MT",
+      "Data/Hora do Recebimento",
       "at",
       "datetime-local",
       iso(old?.at || now()),
@@ -897,6 +945,12 @@ function editor(id, kind, old) {
     (old ? "Corrigir · " : "") + kind,
     form("record", fields, initial ? "Salvar cadastro" : "Confirmar registro"),
   );
+  if (initial) {
+    const regime = box.querySelector("[name=regime]");
+    regime.required = true;
+    // Old classifications do not identify the legal basis of the entry.
+    if (!B.regimes.includes(info.regime)) regime.selectedIndex = -1;
+  }
   const result = box.querySelector("[name=resultado]");
   // No default acceptance if the previous result no longer exists.
   if (result) {

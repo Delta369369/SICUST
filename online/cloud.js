@@ -17,6 +17,7 @@ const B = {
   api: cloudApi,
   kinds: KINDS_LIST,
   results: RESULT_LIST,
+  regimes: REGIME_LIST,
 };
 async function checked(query) {
   const { data, error } = await query;
@@ -132,6 +133,8 @@ async function jpeg(file) {
 async function saveEvent(d) {
   const { kind, at, id, token, foto, old, ...payload } = d;
   if (old) throw Error("Correção indisponível.");
+  if (kind === "Entrada" && !B.regimes.includes(payload.regime))
+    throw Error("Selecione a situação do recebimento.");
   if (
     kind === "Entrada" &&
     ["nome", "cela", "procedimento"].some(

@@ -11,6 +11,12 @@ Sistema Integrado de Controle de Custodiados · piloto local para uma delegacia.
 4. Em **Configurações**, informe a unidade e o horário do PDF diário. Para exibir também o município na segunda linha do cabeçalho, use o formato `Unidade | Município · MT`. Crie as contas individuais e entregue cada senha temporária em particular. No primeiro acesso o usuário deve trocá-la. Redefinição e suspensão invalidam as sessões anteriores. Bloquear encerra a sessão. Expiração por inatividade em aproximadamente 15 minutos.
 5. Todos os perfis operam os registros e os relatórios. Delegados e administradores podem retificar com justificativa e consultar as 300 operações mais recentes. O banco mantém as anteriores. Apenas administradores gerenciam contas, ajustes e backup manual.
 
+## Leitura do painel
+
+O resumo superior mostra todas as custódias ativas, com as mais longas primeiro. A coluna **Situação** classifica a permanência. Regular indica menos de 18h, Atenção vai de 18h até antes de 22h, Urgente vai de 22h a 24h inclusive e Excedido indica mais de 24h. O horário da última refeição considera recebimentos. O traço indica ausência de registro. Horários de outros dias incluem dia e mês.
+
+A busca e os filtros abaixo do resumo afetam os cartões. Os tons claros distinguem pessoas e não representam prazos. Os registros e as fotos continuam disponíveis nos cartões. Em **Nova entrada**, selecione **FLAGRANTE** ou **MANDADO PRISÃO**. As classificações antigas permanecem no histórico até eventual retificação, sem conversão automática.
+
 ## Teste de plantão
 
 Mantenha o painel aberto e use outro navegador ou celular autorizado. Em **Visão geral**, use **Nova entrada** para cadastrar uma pessoa. No cartão, escolha **Refeição → Almoço**, fotografe um objeto, marque o resultado e confirme. Verifique na primeira sessão o horário, a foto e a ficha correta. O painel consulta o servidor a cada 2,2 segundos quando visível. Reabra a ficha para atualizar um histórico já aberto. Repita com recusa, falta de conexão, correção, saída e busca nas custódias encerradas. Confira o PDF. O relógio usa a hora do servidor em Mato Grosso (UTC−4). Mantenha-o sincronizado.

@@ -97,10 +97,14 @@ def test(root):
             procedimento="APFD",
             cela="1",
             sexo="Outro",
-            regime="Provisório",
+            regime="FLAGRANTE",
             at=at,
             token=token,
         )
+        for invalid in ["Provisório", "Condenado", "A confirmar", ""]:
+            assert "error" in api(
+                "record", **{**data, "regime": invalid, "token": uuid.uuid4()}
+            )
         sid = api("record", **data)["id"]
         assert api("record", **data)["id"] == sid and Stay.objects.count() == 1
         original = Event.objects.get()
@@ -110,6 +114,7 @@ def test(root):
             token=uuid.uuid4(),
             motivo="Corrigir nome",
             nome="Alterado",
+            regime="MANDADO PRISÃO",
         )
         assert api("record", **data)["id"] == sid
         assert "Pessoa teste" in unpack(original.payload)["cadastro"]

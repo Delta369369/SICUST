@@ -16,7 +16,7 @@ user = {
     "user_metadata": {},
     "aud": "authenticated",
 }
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 now = datetime.now(timezone.utc).isoformat()
 
@@ -96,6 +96,13 @@ with sync_playwright() as p:
     t.click("[data-cmd=entry]")
     for k in ["nome", "cela", "procedimento"]:
         t.fill("[name=" + k + "]", "TESTE")
+    assert t.locator("[name=regime] option").all_text_contents() == [
+        "FLAGRANTE",
+        "MANDADO PRISÃO",
+    ]
+    assert t.locator("[name=regime]").evaluate("s=>s.selectedIndex") == -1
+    assert t.get_by_label("Data/Hora do Recebimento").count() == 1
+    t.select_option("[name=regime]", "FLAGRANTE")
     buf = io.BytesIO()
     Image.new("RGB", (150, 120), "blue").save(buf, "JPEG")
     photo = dict(name="x.jpg", mimeType="image/jpeg", buffer=buf.getvalue())
@@ -108,9 +115,20 @@ with sync_playwright() as p:
         )
         == 150
     )
+    assert rows[0]["payload"]["regime"] == "FLAGRANTE"
+    assert t.locator(".overview tbody tr").count() == 1
+    assert (
+        t.locator(
+            ".overview button,.overview input,.overview a,.overview select"
+        ).count()
+        == 0
+    )
+    assert t.locator(".overview .indicator").inner_text() == "Regular"
+    assert t.locator(".overview [data-label='Última refeição']").inner_text() == "—"
     for width in [320, 390, 720, 768, 1024, 1131, 1366, 1585, 1920]:
         t.set_viewport_size(dict(width=width, height=992))
         assert t.evaluate("document.body.scrollWidth<=innerWidth"), width
+        assert t.locator(".overview").evaluate("s=>s.scrollWidth<=s.clientWidth"), width
     t.set_viewport_size(dict(width=1585, height=992))
     assert t.locator(".scale button").count() == 3
     t.click('[data-cmd="scope:bad"]')
@@ -143,6 +161,7 @@ with sync_playwright() as p:
         assert t.locator(".pair button").all_text_contents() == expected
         t.click(f'dialog [data-cmd="event:1:{i}"]')
         assert t.inner_text("#dialog-title") == kind
+        assert t.get_by_label("Data/Hora do Recebimento").count() == 1
         assert t.locator("[name=resultado] option").all_text_contents() == outcomes
         assert t.locator("[name=resultado]").evaluate("s=>s.selectedIndex") == -1
         t.click("[data-cmd=close]")
@@ -153,6 +172,7 @@ with sync_playwright() as p:
     t.set_input_files("[name=foto]", photo)
     t.click("dialog .go")
     t.wait_for_selector('.services:has-text("Almoço")')
+    assert t.locator(".overview [data-label='Última refeição'] time").count() == 1
     t.click('[data-cmd="event:1:3"]')
     t.select_option("[name=resultado]", "Recebeu")
     t.fill("[name=quantidade]", "Disponível")
@@ -184,6 +204,50 @@ with sync_playwright() as p:
     t.click("aside [data-cmd=logout]")
     t.wait_for_selector(".auth")
     assert not t.locator(".desktop").count()
+    # Reference times, sorted by elapsed time. No production data is used.
+    rows.clear()
+    stamp = datetime.fromisoformat(now)
+    for i, minutes in enumerate([135, 825, 1215, 1365, 1605], 1):
+        rows.append(
+            dict(
+                id=i,
+                stay=i,
+                actor=user["id"],
+                kind="Entrada",
+                at=(stamp - timedelta(minutes=minutes)).isoformat(),
+                created=now,
+                payload=dict(
+                    nome="Pessoa " + str(i), cela=str(i), regime="MANDADO PRISÃO"
+                ),
+            )
+        )
+    t.fill("[name=user]", user["email"])
+    t.fill("[name=password]", "dummy")
+    t.click(".go")
+    t.wait_for_selector(".overview .urgent")
+    assert t.locator(".overview .indicator").all_text_contents() == [
+        "Excedido",
+        "Urgente",
+        "Atenção",
+        "Regular",
+        "Regular",
+    ]
+    assert t.locator('.overview td[data-label="Permanência"]').all_text_contents() == [
+        "26h45",
+        "22h45",
+        "20h15",
+        "13h45",
+        "02h15",
+    ]
+    assert (
+        t.locator(".card").evaluate_all(
+            "cards=>new Set(cards.map(c=>getComputedStyle(c).backgroundColor)).size"
+        )
+        == 5
+    )
+    for width in [320, 390, 768, 1366]:
+        t.set_viewport_size(dict(width=width, height=820))
+        assert t.locator(".overview").evaluate("s=>s.scrollWidth<=s.clientWidth"), width
     assert not errors, errors
     print("OK", len(rows), t.evaluate("document.body.scrollWidth"))
     doc.close()

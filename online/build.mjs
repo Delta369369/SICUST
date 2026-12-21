@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
@@ -36,6 +37,7 @@ await build({
   define: {
     KINDS_LIST: JSON.stringify(kinds),
     RESULT_LIST: JSON.stringify(array(views, "RESULTS")),
+    REGIME_LIST: JSON.stringify(array(views, "REGIMES")),
   },
   bundle: true,
   minify: true,
@@ -43,4 +45,14 @@ await build({
   legalComments: "eof",
   target: "es2022",
 });
-fs.writeFileSync(dist + "index.html", html);
+const versioned = html.replace(
+  /(assets\/painel\.css|sicust\.js)"/g,
+  (_, path) => {
+    const version = createHash("sha256")
+      .update(fs.readFileSync(dist + path))
+      .digest("hex")
+      .slice(0, 12);
+    return path + "?v=" + version + '"';
+  },
+);
+fs.writeFileSync(dist + "index.html", versioned);

@@ -44,6 +44,7 @@ KINDS = MEALS + [
     "Transferência",
     "Saída",
 ]
+REGIMES = ["FLAGRANTE", "MANDADO PRISÃO"]
 RESULTS = ["Recebeu", "Recusou", "Vai pagar Fiança"]
 CLOSING = {"Transferência", "Saída"}
 LOGIN_PATTERN = r"[A-Za-z0-9.-]{2,32}|[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
@@ -117,6 +118,7 @@ def record(r):
                 for k in ["nome", "cela", "procedimento", "sexo", "regime"]
             }
             check(all(0 < len(v) <= 100 for v in info.values()), "Preencha o cadastro.")
+            check(info["regime"] in REGIMES, "Selecione a situação do recebimento.")
             p["cadastro"] = json.dumps(info, ensure_ascii=False)
             if old:
                 stay = old.stay
@@ -436,6 +438,7 @@ def home(r):
         "temp": u.profile.temporary if u.is_authenticated else False,
         "kinds": KINDS,
         "results": RESULTS,
+        "regimes": REGIMES,
     }
     nonce = secrets.token_urlsafe()
     html = (
