@@ -231,3 +231,7 @@ __marimo__/
 *.pdf
 *.jpg
 *.docx
+
+node_modules/
+online/dist/
+online/config.json
