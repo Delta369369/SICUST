@@ -1,0 +1,74 @@
+name: Publicar SICUST no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/**"
+      - "core/views.py"
+      - "core/docs.py"
+      - "ui.js"
+      - "index.html"
+      - "online/**"
+      - ".github/workflows/publicar-sicust.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sicust-gh-pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter codigo e historico
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: online/package-lock.json
+      - name: Instalar dependencias de build
+        run: npm ci --prefix online
+      - name: Gerar pagina estatica
+        run: node online/build.mjs
+      - name: Testar com dados simulados
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install playwright pillow pymupdf
+          python -m playwright install chromium --only-shell
+          python online/smoke.py
+      - name: Publicar na branch gh-pages
+        shell: bash
+        run: |
+          git worktree add --detach /tmp/sicust-pages origin/gh-pages
+          rsync -a --delete --exclude='.git' ../web/ /tmp/sicust-pages/
+          cd /tmp/sicust-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publicar painel SICUST atualizado"
+            git push origin HEAD:gh-pages
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ../web
+  deploy:
+    needs: publicar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

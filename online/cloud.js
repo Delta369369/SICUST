@@ -144,9 +144,12 @@ async function saveEvent(d) {
     throw Error("Confira nome, cela e procedimento (até 100 caracteres).");
   if (
     kind !== "Entrada" &&
-    (!B.kinds.includes(kind) || !B.results.includes(payload.resultado))
+    ((!B.kinds.includes(kind) && kind !== "Foto de identificação") ||
+      !B.results.includes(payload.resultado))
   )
     throw Error("Confira o evento e o resultado.");
+  if (kind === "Foto de identificação" && (!foto?.size || payload.resultado !== "Recebeu"))
+    throw Error("Selecione uma foto de identificação válida.");
   if (kind === "Água potável" && !payload.quantidade?.trim())
     throw Error("Informe a quantidade ou verificação.");
   const when = Date.parse(at + ":00-04:00");

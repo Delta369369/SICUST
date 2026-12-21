@@ -249,6 +249,16 @@ with sync_playwright() as p:
     for width in [320, 390, 768, 1366]:
         t.set_viewport_size(dict(width=width, height=820))
         assert t.locator(".overview").evaluate("s=>s.scrollWidth<=s.clientWidth"), width
+    # Include a portrait after admission and replace it from the active file.
+    for event_id, container in [(6, ".card"), (7, "dialog")]:
+        if event_id == 7:
+            t.click('[data-cmd="detail:5"]')
+        t.click(f'{container} [data-cmd="portrait:5"]')
+        t.set_input_files("dialog [name=foto]", photo)
+        t.wait_for_selector("dialog #preview[src]")
+        t.click("dialog .go")
+        t.wait_for_selector(f'.portrait img[data-image="{event_id}"]')
+        assert rows[-1]["stay"] == 5 and rows[-1]["photo"]
     # Intercept only the destination. No real external visit in the automated test.
     central = "https://delta369369.github.io/central-ferramentas/"
     t.context.route(
