@@ -824,11 +824,12 @@ dialog {
   margin-top: 1.18rem;
   max-height: min(28rem, 48vh);
   overflow: auto;
-  background: #fff;
+  background: #082c36;
+  border: 1px solid #26717b;
   border-radius: 0.85rem;
-  box-shadow: 0 4px 16px #0004;
-  color: #102330;
-  color-scheme: light;
+  box-shadow: 0 4px 16px #0005, inset 0 0 12px #09b9c014;
+  color: #f4fbff;
+  color-scheme: dark;
 }
 .overview table {
   width: 100%;
@@ -840,16 +841,17 @@ dialog {
 }
 .overview :is(th, td) {
   padding: 0.76rem 1.4rem;
-  border-bottom: 1px solid #e0e6e9;
+  border-bottom: 1px solid #28505d;
   font-weight: 500;
   white-space: nowrap;
 }
 .overview thead th {
   position: sticky;
   top: 0;
-  background: #f6f8fa;
+  background: #064348;
+  color: #bdf5f0;
   font-weight: 700;
-  border-color: #c6d2da;
+  border-color: #27747a;
   z-index: 1;
 }
 .overview tbody th {
@@ -863,11 +865,11 @@ dialog {
   border-bottom: none;
 }
 .overview tbody tr:nth-child(even) {
-  background: #fafbfc;
+  background: #0c3540;
 }
 .overview small {
   margin-left: 0.5rem;
-  color: #4c6271;
+  color: #b3d6e1;
   font-size: 0.82em;
 }
 .indicator {
@@ -926,7 +928,7 @@ dialog {
     grid-template-columns: 0.95fr 1fr 1.2fr;
     gap: 0.44rem;
     padding: 0.85rem;
-    border-bottom: 1px solid #cbd5db;
+    border-bottom: 1px solid #35616b;
     align-items: start;
   }
   .overview tbody th {
@@ -952,7 +954,7 @@ dialog {
     content: attr(data-label);
     display: block;
     font-size: 0.79rem;
-    color: #4b6272;
+    color: #b5d9e2;
     line-height: 1.65;
   }
   .overview small {
@@ -962,19 +964,19 @@ dialog {
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.08rem;
+  gap: 1.75rem;
 }
 .card {
   position: relative;
   padding: 0.84rem 1rem 0.68rem;
-  background: #f5f2ec;
-  background: color-mix(in srgb, #f5f2ec 84%, var(--tint));
-  border: 1px solid #fffd;
-  color: #112534;
+  background: #f7f8f4;
+  background: color-mix(in srgb, #f7f8f4 90%, var(--tint));
+  border: 1px solid #b0c4c9;
+  color: #102632;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  box-shadow: 0 2px 12px #0006;
+  box-shadow: 0 5px 18px #0008;
 }
 .card.good {
   --tone: #087343;
@@ -1050,16 +1052,33 @@ dialog {
   font-size: 1.04rem;
   border-radius: 0.42rem;
   display: inline-block;
-  font-weight: 570;
-  background: #fff9;
-  color: #193445;
-  border: 1px solid #334b5a28;
+  font-weight: 650;
+  background: #fffffff0;
+  color: #153041;
+  border: 1px solid #536f7b80;
   padding: 0.34rem 0.62rem;
 }
+.portrait-edit {
+  display: flex;
+  width: fit-content;
+  min-height: 1.85rem;
+  margin-top: 0.3rem;
+  padding: 0.19rem 0.4rem;
+  border: 1px solid #8dabb8;
+  background: #ffffffd9;
+  color: #07516a;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.portrait-edit:hover {
+  background: #e1f4f7;
+  border-color: #11738b;
+}
+.portrait-edit .ico { width: 1em; height: 1em; }
 .timer {
   font-size: 1.18rem;
   padding-left: 1.14rem;
-  border-left: 1px solid #29425542;
+  border-left: 1px solid #4265758c;
   letter-spacing: -0.025em;
   font-weight: 590;
 }
@@ -1104,7 +1123,7 @@ progress::-moz-progress-bar {
   grid-template-columns: 1fr 1fr;
   margin: 0.46rem 0;
   padding: 0.45rem 0 0.06rem;
-  border-top: 1px solid #29425542;
+  border-top: 1px solid #4265758c;
   font-size: 1.14rem;
   line-height: 1.12;
   font-weight: 530;
@@ -1117,7 +1136,7 @@ progress::-moz-progress-bar {
   gap: 1.1rem;
 }
 .services > div + div {
-  border-left: 1px solid #29425542;
+  border-left: 1px solid #4265758c;
 }
 .services svg {
   width: 2rem;
