@@ -134,7 +134,13 @@ def record(r):
             else:
                 stay = Stay.objects.create(info=pack(info), start=at)
         else:
-            check((kind in KINDS or old is not None) and p["resultado"] in RESULTS)
+            check(
+                (kind in KINDS or kind == "Foto de identificação" or old is not None)
+                and p["resultado"] in RESULTS
+            )
+            if kind == "Foto de identificação":
+                check(img is not None, "Selecione uma foto de identificação.")
+                check(p["resultado"] == "Recebeu")
             if kind == "Água potável":
                 check(
                     p["quantidade"],
