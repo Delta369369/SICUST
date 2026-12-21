@@ -1,0 +1,8 @@
+Django==5.2.20
+cheroot==11.1.2
+pywin32==312
+cryptography==50.0.2
+reportlab==5.1.0
+Pillow==13.0.0
+tzdata==2026.6
+pillow-heif==1.8.1

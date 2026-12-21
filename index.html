@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>SICUST · Controle de custodiados</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #e7f5fc;
+      background: #06101d;
+      font:
+        15px "Segoe UI",
+        sans-serif;
+      --a: #4ef1da;
+      --b: #233d51;
+      --mut: #9db5c8;
+    }
+    body:before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 18% 10%, #0b354a99, transparent 58%),
+        linear-gradient(115deg, transparent 45%, #16416924);
+      z-index: -1;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      border-radius: 9px;
+      padding: 12px 14px;
+      border: 1px solid #314c61;
+      color: inherit;
+      background: #0a1929;
+      min-width: 0;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      background: #122a3e;
+    }
+    button:hover,
+    button.active {
+      border-color: var(--a);
+      color: var(--a);
+      background: #0f353e;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    button.go {
+      background: var(--a);
+      color: #042326;
+      border-color: transparent;
+      box-shadow: 0 0 24px #02faca14;
+    }
+    button.go:hover {
+      background: #95ffed;
+    }
+    button.ghost {
+      background: transparent;
+      border: 0;
+      color: var(--a);
+      padding: 8px;
+    }
+    input,
+    select,
+    textarea {
+      width: 100%;
+      margin-top: 7px;
+    }
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 1px solid var(--a);
+    }
+    input {
+      color-scheme: dark;
+    }
+    label {
+      display: block;
+      color: #bbd1df;
+      font-size: 14px;
+      margin: 15px 0;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    h1 {
+      font-size: clamp(26px, 3vw, 36px);
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    small,
+    .mut,
+    p {
+      font-size: 13px;
+      color: var(--mut);
+      line-height: 1.65;
+    }
+    p {
+      margin-top: 6px;
+      white-space: pre-line;
+    }
+    .kicker {
+      font:
+        600 11px "Segoe UI",
+        sans-serif;
+      text-transform: uppercase;
+      color: var(--a);
+      letter-spacing: 2.2px;
+    }
+    .flex,
+    header,
+    nav,
+    .line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .full {
+      width: 100%;
+      margin-top: 12px;
+    }
+    .wrap {
+      max-width: 1340px;
+      padding: 0 4%;
+      margin: auto;
+    }
+    .access {
+      min-height: 100svh;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      align-items: center;
+      max-width: 1200px;
+      margin: auto;
+      padding: 42px;
+      gap: 7%;
+    }
+    .art {
+      text-align: center;
+      position: relative;
+    }
+    .art svg {
+      width: min(100%, 480px);
+      filter: drop-shadow(0 0 20px #18cbe543);
+    }
+    .art h1 {
+      font-size: clamp(46px, 6vw, 84px);
+      letter-spacing: 0.13em;
+      padding-left: 0.13em;
+      margin-top: -7%;
+      text-shadow: 0 0 45px #31d6ff46;
+    }
+    .art p {
+      font-size: 16px;
+      letter-spacing: 0.6px;
+    }
+    .matrix {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        linear-gradient(#1cc6ef10 1px, transparent 1px),
+        linear-gradient(90deg, #1cc6ef10 1px, transparent 1px);
+      background-size: 54px 54px;
+      mask-image: radial-gradient(ellipse at 30% 45%, black, transparent 72%);
+    }
+    section,
+    article,
+    dialog {
+      border: 1px solid var(--b);
+      border-radius: 16px;
+      background: linear-gradient(135deg, #102337, #0a1827 85%);
+      box-shadow: 0 16px 48px #0002;
+    }
+    article,
+    section {
+      padding: 21px;
+      min-width: 0;
+    }
+    .auth {
+      padding: clamp(24px, 3vw, 44px);
+      border-top: 2px solid var(--a);
+      box-shadow:
+        0 30px 80px #0005,
+        0 -6px 40px #10f5db0b;
+    }
+    .auth h1 {
+      margin: 18px 0 4px;
+    }
+    .auth form {
+      margin: 28px 0 20px;
+    }
+    .auth input,
+    .auth .go {
+      padding: 15px;
+    }
+    .auth footer {
+      border-top: 1px solid var(--b);
+      padding-top: 18px;
+    }
+    header {
+      padding: 21px 0;
+    }
+    .brand {
+      font-size: 23px;
+      letter-spacing: 3px;
+      font-weight: 800;
+      border-left: 4px solid var(--a);
+      padding-left: 12px;
+    }
+    nav {
+      gap: 6px;
+      border-bottom: 1px solid var(--b);
+      padding: 0 0 14px;
+    }
+    nav button {
+      border-color: transparent;
+      background: transparent;
+      color: #b5cadb;
+      padding: 10px 13px;
+    }
+    .title {
+      margin: 28px 0 22px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+    .stats {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .stats article {
+      padding: 17px 21px;
+    }
+    .big {
+      font:
+        600 28px Consolas,
+        monospace;
+      margin: 10px 0 3px;
+    }
+    .s0 {
+      color: #57e8bf;
+    }
+    .s1 {
+      color: #ffda69;
+    }
+    .s2 {
+      color: #ffa359;
+    }
+    .s3,
+    .err {
+      color: #ff8797;
+    }
+    .badge {
+      border-radius: 16px;
+      padding: 5px 10px;
+      display: inline-block;
+      font-size: 12px;
+      border: 1px solid currentColor;
+    }
+    .line {
+      padding: 15px 0;
+      border-bottom: 1px solid var(--b);
+    }
+    .line:last-child {
+      border-bottom: 0;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      border-bottom: 1px solid var(--b);
+      padding: 16px 11px;
+      font-size: 14px;
+    }
+    th {
+      font-size: 12px;
+      color: #93b4c8;
+    }
+    tbody tr:hover {
+      background: #12425842;
+    }
+    time {
+      font:
+        600 16px Consolas,
+        monospace;
+    }
+    dialog {
+      padding: 24px;
+      color: inherit;
+      width: min(600px, 95%);
+      max-height: 93dvh;
+    }
+    dialog::backdrop {
+      background: #020712cc;
+      backdrop-filter: blur(5px);
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      max-height: 50vh;
+      margin: 12px auto;
+      border-radius: 10px;
+    }
+    #notice {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #14354b;
+      color: white;
+      max-width: 90%;
+      padding: 15px;
+      border-radius: 12px;
+      z-index: 2;
+    }
+    #notice:empty,
+    .err:empty {
+      display: none;
+    }
+    .err {
+      padding: 10px 0;
+      overflow-wrap: anywhere;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .pair button {
+      padding: 16px 8px;
+    }
+    .bar {
+      height: 5px;
+      border-radius: 6px;
+      background: #253d51;
+      margin: 12px 0;
+    }
+    .bar div {
+      height: 100%;
+      background: currentColor;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--a);
+      padding: 12px 0;
+    }
+    footer {
+      padding: 20px 0;
+      color: #8ca7bb;
+      font-size: 12px;
+    }
+    @media (max-width: 960px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .access {
+        gap: 3%;
+        padding: 25px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .desktop {
+        display: none;
+      }
+    }
+    @media (max-width: 720px) {
+      .access {
+        display: block;
+        padding: 22px 5%;
+      }
+      .art svg {
+        width: 130px;
+      }
+      .art h1 {
+        margin-top: -10px;
+        font-size: 34px;
+      }
+      .art p {
+        font-size: 12px;
+        margin: 2px 0 22px;
+      }
+      .auth {
+        padding: 22px;
+      }
+      .auth form {
+        margin: 15px 0;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .stats article,
+      section,
+      article,
+      dialog {
+        padding: 15px;
+      }
+      nav {
+        flex-wrap: nowrap;
+        overflow: auto;
+      }
+      nav button {
+        white-space: nowrap;
+      }
+      .title .grow {
+        flex-basis: 100%;
+      }
+      .line .grow {
+        flex-basis: 52%;
+      }
+      thead {
+        display: none;
+      }
+      table,
+      tbody,
+      td {
+        display: block;
+      }
+      tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-bottom: 1px solid var(--b);
+        padding: 12px 0;
+      }
+      td {
+        padding: 6px;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      td:first-child {
+        grid-column: span 2;
+      }
+      td:before {
+        display: block;
+        content: attr(data-label);
+        font-size: 11px;
+        color: var(--mut);
+      }
+      .big {
+        font-size: 24px;
+      }
+      .flex {
+        gap: 8px;
+      }
+      header button {
+        padding: 9px;
+      }
+      .brand {
+        font-size: 19px;
+      }
+    }
+  </style>
+  <div id="app"></div>
+  <dialog id="box"></dialog>
+  <div id="notice" role="status"></div>
+  <template id="art"
+    ><div class="matrix"></div>
+    <div class="art">
+      <svg viewBox="0 0 480 420" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="steel" x2=".8" y2="1">
+            <stop stop-color="#e0ffff" />
+            <stop offset=".3" stop-color="#2bcbd8" />
+            <stop offset=".52" stop-color="#176582" />
+            <stop offset=".8" stop-color="#74ffec" />
+            <stop offset="1" stop-color="#067792" />
+          </linearGradient>
+          <linearGradient id="fill" x2="1" y2="1">
+            <stop stop-color="#125071" />
+            <stop offset=".55" stop-color="#081c32" />
+            <stop offset="1" stop-color="#123444" />
+          </linearGradient>
+          <path
+            id="shield"
+            d="M240 63Q307 102 360 102L351 215Q342 299 240 357Q138 299 129 215L120 102Q173 102 240 63Z"
+          />
+        </defs>
+        <g stroke="#4ef1ee" opacity=".4">
+          <circle
+            cx="240"
+            cy="210"
+            r="194"
+            stroke-dasharray="1 7"
+            stroke-width="6"
+          />
+          <circle cx="240" cy="210" r="180" />
+          <circle cx="240" cy="210" r="165" stroke-dasharray="73 22 1 8" />
+          <path
+            d="M0 210H480M240 0V420M38 144H85L111 170H369L395 144H442M38 276H85L111 250H369L395 276H442"
+          />
+        </g>
+        <use
+          href="#shield"
+          fill="url(#fill)"
+          stroke="url(#steel)"
+          stroke-width="7"
+        />
+        <use
+          href="#shield"
+          transform="translate(24 21)scale(.9)"
+          stroke="#5bded7"
+        />
+        <path
+          d="M240 111L264 171L329 175L278 217L295 281L240 245L185 281L202 217L151 175L216 171Z"
+          fill="url(#steel)"
+        />
+        <path
+          d="M240 111V200L329 175L278 217L240 200L295 281L240 245V200L185 281L202 217L240 200L151 175L216 171Z"
+          fill="#0d415f"
+          opacity=".69"
+        />
+        <circle
+          cx="240"
+          cy="200"
+          r="31"
+          fill="#082038"
+          stroke="#9cfff1"
+          stroke-width="3"
+        />
+        <path
+          d="M252 187H229V199H251V213H228"
+          stroke="#6effe5"
+          stroke-width="6"
+        />
+      </svg>
+      <h1>SICUST</h1>
+      <p>Sistema Integrado de Controle de Custodiados</p>
+    </div></template
+  >
+  <script nonce="NONCE">
+    const B = BOOT;
+  </script>
+  <script nonce="NONCE" src="/ui.js"></script>
+</html>

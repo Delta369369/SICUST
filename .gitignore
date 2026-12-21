@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+/data/
+*.pem
+*.key
+*.pfx
+*.sqlite*
+*.bak
+*.pdf
+*.jpg
+*.docx
