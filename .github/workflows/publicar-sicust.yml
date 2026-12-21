@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: sicust-gh-pages
@@ -38,11 +40,18 @@ jobs:
         run: npm ci --prefix online
       - name: Gerar pagina estatica
         run: node online/build.mjs
+      - name: Testar com dados simulados
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install playwright pillow pymupdf
+          python -m playwright install chromium --only-shell
+          python online/smoke.py
       - name: Publicar na branch gh-pages
         shell: bash
         run: |
-          git worktree add /tmp/sicust-pages gh-pages
-          rsync -a --delete --exclude='.git' web/ /tmp/sicust-pages/
+          git worktree add --detach /tmp/sicust-pages origin/gh-pages
+          rsync -a --delete --exclude='.git' ../web/ /tmp/sicust-pages/
           cd /tmp/sicust-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -51,3 +60,15 @@ jobs:
             git commit -m "Publicar painel SICUST atualizado"
             git push origin HEAD:gh-pages
           fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ../web
+  deploy:
+    needs: publicar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
