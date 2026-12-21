@@ -469,6 +469,11 @@ def static_file(r, name, mime):
 
 
 urlpatterns = [
+    path(
+        "assets/central-ferramentas.webp",
+        static_file,
+        {"name": "central-ferramentas.webp", "mime": "image/webp"},
+    ),
     path("assets/painel.css", static_file, {"name": "painel.css", "mime": "text/css"}),
     path(
         "assets/inter.woff2", static_file, {"name": "inter.woff2", "mime": "font/woff2"}

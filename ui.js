@@ -333,7 +333,14 @@ function shell() {
        `<button class="${c}" data-cmd="scope:${c}">${icon(i)}<span><b>${t}</b>${d}</span></button>`,
    )
    .join("")}
- </div><div id="content"></div></div></main>`;
+ </div><div id="content"></div></div>
+ <footer class="tools-footer">
+   <a class="tools-link" href="https://delta369369.github.io/central-ferramentas/"
+      target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"
+      aria-label="Acessar a Central de Ferramentas de Delta Victor em nova aba">
+     <img src="./assets/central-ferramentas.webp" alt="Central de Ferramentas · Delta Victor" width="2048" height="512" loading="lazy" decoding="async">
+   </a>
+ </footer></main>`;
   $("input[name=q]").oninput = (e) => {
     filter = e.target.value;
     draw();

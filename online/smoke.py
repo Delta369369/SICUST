@@ -85,6 +85,7 @@ with sync_playwright() as p:
     t.goto("http://127.0.0.1:" + str(server.server_port))
     t.wait_for_selector(".auth")
     assert not t.locator(".desktop").count()
+    assert not t.locator(".tools-link").count()
     t.fill("[name=user]", user["email"])
     t.fill("[name=password]", "incorreta")
     t.click(".go")
@@ -248,6 +249,37 @@ with sync_playwright() as p:
     for width in [320, 390, 768, 1366]:
         t.set_viewport_size(dict(width=width, height=820))
         assert t.locator(".overview").evaluate("s=>s.scrollWidth<=s.clientWidth"), width
+    # Intercept only the destination. No real external visit in the automated test.
+    central = "https://delta369369.github.io/central-ferramentas/"
+    t.context.route(
+        central,
+        lambda route: route.fulfill(
+            content_type="text/html", body="<title>Central</title>"
+        ),
+    )
+    link = t.locator(".tools-link")
+    assert link.count() == 1
+    assert link.get_attribute("href") == central
+    for width in (390, 1366):
+        t.set_viewport_size(dict(width=width, height=810))
+        link.scroll_into_view_if_needed()
+        assert (
+            link.locator("img").evaluate(
+                "img => img.decode().then(() => img.naturalWidth)"
+            )
+            == 2048
+        )
+        area = link.bounding_box()
+        details = t.locator("#content").bounding_box()
+        assert area["y"] >= details["y"] + details["height"] - 1
+        assert area["width"] <= min(width, 720)
+        with t.expect_popup() as popup:
+            link.click(position=dict(x=area["width"] * 0.75, y=area["height"] * 0.5))
+        destination = popup.value
+        destination.wait_for_url(central)
+        assert destination.evaluate("window.opener===null && document.referrer===''")
+        destination.close()
+        assert t.locator(".card").count() == 5
     assert not errors, errors
     print("OK", len(rows), t.evaluate("document.body.scrollWidth"))
     doc.close()

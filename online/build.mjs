@@ -19,7 +19,7 @@ fs.cpSync("../assets", dist + "assets", { recursive: true });
 const html = read("../index.html")
   .replace(
     "<head>",
-    `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src blob: data:; connect-src https://rvqhumbgtzsjxuvxublo.supabase.co; base-uri 'none'; form-action 'none'">`,
+    `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; connect-src https://rvqhumbgtzsjxuvxublo.supabase.co; base-uri 'none'; form-action 'none'">`,
   )
   .replace(/<script nonce="NONCE">const B = BOOT;<\/script>/, "")
   .replace(

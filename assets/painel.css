@@ -473,6 +473,58 @@ aside hr {
 }
 .desktop {
   margin-left: var(--rail);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.tools-footer {
+  margin-top: auto;
+  padding: 1.2rem 0.85rem 1.4rem;
+}
+.tools-link {
+  display: block;
+  position: relative;
+  width: min(100%, 44rem, 720px);
+  margin-inline: auto;
+  border-radius: 0.75rem;
+  background: #041421;
+  color: var(--ice);
+  box-shadow: 0 3px 12px #0004;
+}
+.tools-link img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: inherit;
+}
+/* Align the feedback with the green button in the 2048 × 512 artwork. */
+.tools-link::after {
+  content: "";
+  position: absolute;
+  inset: 32% 6% 28% 55%;
+  border-radius: 9% / 35%;
+  pointer-events: none;
+}
+.tools-link:is(:hover, :focus-visible)::after {
+  background: linear-gradient(#8fffc834, transparent 60%);
+  box-shadow:
+    0 0 0.78rem #34ffad80,
+    inset 0 0 0.7rem #93ffce59;
+}
+.tools-link:active::after {
+  background: #001f1933;
+  box-shadow: inset 0 0.24rem 0.55rem #001a14cc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tools-link,
+  .tools-link::after {
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .tools-link:active {
+    transform: translateY(2px);
+  }
 }
 header {
   display: flex;
