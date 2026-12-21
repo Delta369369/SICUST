@@ -428,7 +428,9 @@ function assess(s) {
     water,
     stage,
     color: range(h),
-    portrait: events.find((e) => e.kind === "Entrada" && e.photo),
+    portrait: events.find((e) =>
+      (e.kind === "Foto de identificação" || e.kind === "Entrada") && e.photo,
+    ),
   };
 }
 const portraits = new Map();
@@ -525,13 +527,35 @@ function card(s) {
   return `<article class="card ${s.color}" style="--tint:${tint}">
  <div class="identity">
  <div class="portrait">${icon("UserRound")}${s.portrait ? `<img hidden data-image="${s.portrait.id}" alt="Identificação de ${name}">` : ""}</div>
- <div class="bio"><h3 title="${name}">${name}</h3><p>Cela ${esc(s.cela)}</p><span class="stage">${s.stage}</span></div>
+ <div class="bio"><h3 title="${name}">${name}</h3><p>Cela ${esc(s.cela)}</p><span class="stage">${s.stage}</span><button type="button" class="portrait-edit" data-cmd="portrait:${s.id}" aria-label="Inserir ou trocar foto de identificação de ${name}">${icon("Camera")} Foto de identificação</button></div>
  <div class="timer">Permanência<strong>${hm(elapsed)}</strong>
  <progress max="24" value="${Math.max(0, Math.min(24, s.h))}" aria-label="Permanência em horas"></progress>
  <span>${remaining < 0 ? (-remaining < 60000 ? "Excedeu menos de 1min" : "Excedeu " + hm(-remaining)) : remaining === 0 ? "Limite atingido" : "Restam " + hm(remaining, Math.ceil)}</span></div>
  </div>
  <div class="services"><div>${icon("Utensils")}<span>${meal?.kind || "Refeição"}${when(meal)}</span></div><div>${icon("Droplet")}<span>${water ? "Água verificada" : "Água potável"}${when(water)}</span></div></div>
  <div class="quick">${action("Utensils", "Refeição", "meal:" + s.id)}${action("Droplet", "Água", "event:" + s.id + ":3")}${action("Camera", "Foto", "snap:" + s.id)}${action("ArrowRight", "Ficha", "detail:" + s.id)}</div></article>`;
+}
+function portraitEditor(id) {
+  const s = S.rows.find((row) => row.id === id);
+  if (!s) throw Error("Atualize a ficha da custódia.");
+  const fields =
+    `<input type="hidden" name="id" value="${s.id}">` +
+    '<input type="hidden" name="kind" value="Foto de identificação">' +
+    `<input type="hidden" name="token" value="${crypto.randomUUID()}">` +
+    `<input type="hidden" name="at" value="${iso(now())}">` +
+    '<input type="hidden" name="resultado" value="Recebeu">' +
+    '<input type="hidden" name="detalhes" value="">' +
+    '<label>Fotografar ou anexar foto de identificação<input type="file" name="foto" accept="image/*" required></label>' +
+    '<img id="preview" alt="Prévia da nova foto"><p>Até 12 MB. A nova foto será exibida no cartão; as anteriores permanecerão no histórico.</p>';
+  modal(
+    "Foto de identificação · " + s.nome,
+    form("record", fields, "Salvar foto de identificação"),
+  );
+  const input = box.querySelector('[name="foto"]');
+  input.onchange = () => {
+    if (input.files[0]) preview(input.files[0]);
+    else $("#preview").removeAttribute("src");
+  };
 }
 function photoLines(s) {
   return s.events
@@ -844,7 +868,10 @@ async function detail(id) {
       "</p>" +
       plan +
       warnings +
-      (!s.end ? btn("Registrar evento", "choose:" + s.id, "go full") : "") +
+      (!s.end
+        ? btn("Registrar evento", "choose:" + s.id, "go full") +
+          btn("Inserir ou trocar foto de identificação", "portrait:" + s.id, "outline full")
+        : "") +
       "<details><summary>Relatório fotográfico individual</summary>" +
       pdfForm(s) +
       "</details><h2>Histórico individual</h2>" +
@@ -1110,6 +1137,9 @@ async function command(cmd) {
       editor(id, B.kinds[Number(cmd.split(":")[2])]);
       if (cmd.endsWith(":camera")) box.querySelector("[name=foto]").click();
       break;
+    case "portrait":
+      portraitEditor(id);
+      break;
     case "detail":
       return detail(id);
     case "fix": {
@@ -1173,6 +1203,8 @@ document.addEventListener("submit", async (e) => {
   const f = e.target,
     op = f.dataset.op,
     d = new FormData(f);
+  if (op === "record" && d.get("kind") === "Foto de identificação")
+    d.set("at", iso(now()));
   if (op === "password" && d.get("password") !== d.get("confirm"))
     return error(Error("As senhas não coincidem."));
   if (d.get("foto")?.size > 12000000)
@@ -1192,7 +1224,11 @@ document.addEventListener("submit", async (e) => {
     if (op === "login" && B.cloud) startSession();
     if (op === "record") {
       box.close();
-      notify("Registro salvo · Custódia #" + out.id);
+      notify(
+        d.get("kind") === "Foto de identificação"
+          ? "Foto de identificação atualizada · Custódia #" + out.id
+          : "Registro salvo · Custódia #" + out.id,
+      );
       await refresh();
       if (!overview(view) || d.get("kind") === "Entrada") await tab(0);
     }
